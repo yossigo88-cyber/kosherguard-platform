@@ -161,3 +161,58 @@ any device enrollment or any delivered push notification or command.
 
 **Real iPhone enrollment and MDM push were NOT demonstrated in this stage,
 because the prerequisites to attempt them do not exist.**
+
+## 9. Follow-up: supported non-removable MDM path (November 30, 2026)
+
+Apple's Device Assignment Services `Profile` configuration schema exposes
+`is_mdm_removable`. Setting it to `false` locks the MDM payload against
+user removal in Settings, and Apple specifies that this value can be
+`false` only when `is_supervised` is `true`. This is an Automated Device
+Enrollment (ADE) configuration delivered through Apple's device-assignment
+flow; it is not a property that a locally installed MDM profile can force.
+See Apple's [Device Management Profile schema](https://developer.apple.com/documentation/devicemanagement/profile)
+and [Automated Device Enrollment documentation](https://support.apple.com/guide/deployment/automated-device-enrollment-management-dep73069dd57/web).
+
+Apple distinguishes ADE from manual Device Enrollment: ADE can prevent
+unenrollment for supervised devices, while ordinary manual enrollment lets
+the user disassociate the device. A local USB supervision operation,
+`PayloadRemovalDisallowed` on a manually installed MDM profile, or a
+read-back field such as `IsMDMUnremovable` must not be treated as a supported
+substitute for ADE. The separate restrictions profile can be non-removable;
+that does not make the MDM enrollment itself non-removable.
+
+### Existing iPhone 8 test device
+
+The reported iPhone 8 on iOS 16.7.16 meets Apple's iOS 16 minimum for adding
+an iPhone or iPad with Apple Configurator for iPhone. The supported sequence
+requires a second iPhone running Apple Configurator and a Managed Apple
+Account with permission to manage devices. The target iPhone must be at the
+Setup Assistant **Choose a Wi-Fi Network** pane; pair it with Configurator,
+add it to Apple Business, then erase and shut it down, assign it to the
+KosherGuard device-management service, and complete Setup Assistant so ADE
+can enroll it. Apple documents a 30-day provisional period during which the
+device can be released from Apple Business after manual addition.
+
+See Apple's [Add devices using Apple Configurator to Apple Business](https://support.apple.com/guide/business/axm200a54d59/1/web/1)
+documentation. This sequence erases the target device. It must not be
+started without explicit owner approval and a verified backup.
+
+### Implementation gate
+
+The Windows installer source reviewed on November 30 uses USB supervision
+and manual profile installation; it contains no ADE assignment or
+Device Assignment Services integration. The platform repository still
+documents no operational MDM protocol server, APNs push certificate, or
+Apple Business enrollment credentials. Therefore:
+
+- Do not add another local-profile flag and call it a non-removable MDM fix.
+- Do not report `IsMDMUnremovable` read-back alone as proof that Settings
+  cannot remove management.
+- Implement the ADE assignment/profile response only after the Apple
+  Business organization, linked MDM service, required Apple authorization,
+  and device-side enrollment path are actually available.
+- Verify the resulting MDM removal behavior on the approved spare iPhone
+  before making any customer-facing claim.
+
+No device was erased or changed as part of this follow-up. No MDM or APNs
+credentials were created, requested, or stored.
